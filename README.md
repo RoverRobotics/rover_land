@@ -79,19 +79,13 @@ sudo rosdep init 2>/dev/null; rosdep update
 
 `ros-jazzy-ros-gz` installs Gazebo Harmonic together with the ROS 2 connection, so you do not install Gazebo separately.
 
-The city world's traffic and crossing signals (`scripts/city_traffic.py`) also need Gazebo's Python libraries. ROS does
-not ship them, so add the Gazebo package server once and install them from there:
+`ros-jazzy-ros-gz` also brings Gazebo's Python libraries, which the city world's traffic and crossing signals
+(`scripts/city_traffic.py`) use. They are in `ros-jazzy-gz-transport-vendor` 0.0.9 and `ros-jazzy-gz-msgs-vendor`
+0.0.8 or newer, so if ROS was already installed on this machine, bring it up to date first:
 
 ```bash
-# Allow packages from the Gazebo servers
-sudo curl https://packages.osrfoundation.org/gazebo.gpg --output /usr/share/keyrings/pkgs-osrf-archive-keyring.gpg
-echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/pkgs-osrf-archive-keyring.gpg] http://packages.osrfoundation.org/gazebo/ubuntu-stable $(lsb_release -cs) main" | sudo tee /etc/apt/sources.list.d/gazebo-stable.list > /dev/null
-
-# Gazebo's Python libraries (gz.transport13 and gz.msgs10)
-sudo apt update && sudo apt install -y python3-gz-transport13 python3-gz-msgs10
+sudo apt update && sudo apt upgrade
 ```
-
-Without them everything else works; only the city traffic stays parked (see [Troubleshooting](#10-troubleshooting)).
 
 ### 2.3 Download Rover Land and build it
 
@@ -240,7 +234,7 @@ ros2 launch roverrobotics_gazebo world.launch.py robot:=pro spawn_zone:=stairs_i
 | `zero` | Rover Zero (uses the 2WD model) |
 | `mini`, `mini_2wd` | Rover Mini |
 | `miti`, `miti_65`, `miti_neo` | Rover Miti variants |
-| `max` (= `max_150`), `max_130`, `max_150_neo`, `max_130_neo`, `max_2wd` | Rover Max with 15 in or 13 in wheels |
+| `max` (= `max_4wd` = `max_150`), `max_130`, `max_150_neo`, `max_130_neo`, `max_2wd` | Rover Max with 15 in or 13 in wheels |
 | `mega` | Rover Mega |
 | `none` | no ground robot (for example, only the drone) |
 
@@ -248,9 +242,17 @@ ros2 launch roverrobotics_gazebo world.launch.py robot:=pro spawn_zone:=stairs_i
 
 | Value | World |
 |---|---|
-| `proving_ground` (default) or `rover_land` | **Rover Land**: ramps 5° to 30°, stairs, steps, curbs, gaps, rubble, gravel, side slopes, ice, wet floor, rubber mat, door thresholds, warehouse with racks and loading docks, apartment, farm (lettuce, corn, apple orchard, strawberries, vines, pickable fruit), drone landing pad |
+| `proving_ground` (default) or `rover_land` | **Rover Land**: ramps 5° to 30°, stairs, steps, curbs, gaps, rubble, gravel, side slopes, ice, wet floor, rubber mat, door thresholds, warehouse with racks and loading docks, apartment, farm (lettuce, corn, apple orchard, strawberries, vines, pickable fruit), humanoid area (stairs and ramp with handrails, doors, tables), drone landing pad |
 | `sidewalk` | City block: footpaths, curbs and curb ramps, two signalised crossings with moving traffic, shops with pickup points, houses with porches, a bus stop, pedestrians |
-| a file path | Any Gazebo `.sdf` world, with `spawn_zone:=custom x:=… y:=… yaw:=…` |
+| `depot` | Open Robotics' Depot building from Gazebo Fuel (downloads once, needs internet; about 30 s on the first start) |
+| `maze` | Small walled maze with a few obstacles |
+| `warehouse` | The older stand-alone warehouse world |
+| `pro_climb` | Climb test lanes: stairs, steps 5 to 20 cm, curbs and ramps 10° to 30° (details in the package guide) |
+| `pro_tracks` | Flat floor with a 10 cm step and a 15° ramp ahead of the start |
+| a file path | Any Gazebo `.sdf` world |
+
+The extra worlds (`depot` to `pro_tracks`) and your own files have no named starting points: give the position with
+`spawn_zone:=custom x:=… y:=… yaw:=…` (without it, the robot starts at 0, 0).
 
 ### Starting points (`spawn_zone:=`)
 
@@ -381,7 +383,7 @@ positions in `roverrobotics_gazebo/worlds/markers.yaml`, for testing detection.
 | `No Gazebo world is running` (from `spawn_robot.launch.py`) | Start the world first with `world.launch.py`, in a terminal with the same `ROS_DOMAIN_ID` and `GZ_PARTITION`. |
 | Different `ROS_DOMAIN_ID` in two terminals | Topics are invisible across domains: use the same value (or none) in every terminal. |
 | Warnings like `gz_frame_id … not defined in SDF` or `Ogre2Camera::SetVisibilityMask` | Expected; harmless. |
-| `ModuleNotFoundError: No module named 'gz'` from `city_traffic.py` (city world) | Gazebo's Python libraries are missing: do the second block of step 2.2. Or start the city without traffic: `world:=sidewalk traffic:=false`. |
+| `ModuleNotFoundError: No module named 'gz'` from `city_traffic.py` (city world) | Your ROS packages are older than the ones that include Gazebo's Python libraries (`ros-jazzy-gz-transport-vendor` 0.0.9). Update them: `sudo apt update && sudo apt upgrade`, then open a new terminal. Or start the city without traffic: `world:=sidewalk traffic:=false`. |
 | `depot` world takes long to start | It downloads its model from Gazebo Fuel the first time; needs internet. |
 
 Still stuck? Open an issue: https://github.com/RoverRobotics/rover_land/issues (include the full terminal output).
@@ -405,8 +407,8 @@ Still stuck? Open an issue: https://github.com/RoverRobotics/rover_land/issues (
   `roverrobotics_gazebo/worlds/generator/`. Do not edit those `.sdf` files by hand: change the generator, then
 
   ```bash
+  sudo apt install python3-numpy python3-opencv python3-pil fonts-dejavu-core    # once
   cd roverrobotics_gazebo/worlds/generator
-  pip install -r requirements.txt           # numpy, opencv, Pillow (once)
   python3 gen_assets.py && python3 gen_worlds.py
   python3 check.py                          # must report 0 problems before you commit
   ```

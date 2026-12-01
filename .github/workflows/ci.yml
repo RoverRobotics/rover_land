@@ -44,6 +44,11 @@ jobs:
           source /opt/ros/$ROS_DISTRO/setup.bash
           colcon build --event-handlers console_cohesion+ --packages-up-to roverrobotics_gazebo
 
+      - name: Gazebo's Python libraries come with ROS (city traffic)
+        run: |
+          source /opt/ros/$ROS_DISTRO/setup.bash
+          python3 -c "import gz.transport13, gz.msgs10"
+
       - name: Check the launch files load
         run: |
           source install/setup.bash

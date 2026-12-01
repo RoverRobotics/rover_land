@@ -7,7 +7,8 @@
   ros2 launch roverrobotics_gazebo spawn_robot.launch.py robot:=mini name:=mini1 spawn_zone:=ramp_10
 
 Arguments:
-  world        proving_ground (Rover Land; alias rover_land) | sidewalk | path to an .sdf (then give x/y/z/yaw via spawn_zone:=custom)
+  world        proving_ground (Rover Land; alias rover_land) | sidewalk | an extra world: depot | maze | warehouse |
+               pro_climb | pro_tracks | path to an .sdf (extra worlds have no zones: x/y/z/yaw via spawn_zone:=custom)
   robot        pro (tracked, flippers) | pro_4wd | pro_2wd | zero | mini | mini_2wd | miti | miti_65 |
                miti_neo | max (= max_4wd = max_150) | max_4wd | max_150 | max_150_neo | max_130 |
                max_130_neo | max_2wd | mega | none
@@ -50,6 +51,20 @@ WORLDS = {'proving_ground': 'rover_proving_ground.sdf', 'sidewalk': 'rover_sidew
 WORLD_ALIASES = {'rover_land': 'proving_ground'}   # the proving ground is branded "Rover Land"
 
 
+def _world_file(share, world_arg):
+    """Path of a world given by name (depot), file name (depot.sdf) or path; a clear error if it does not exist."""
+    worlds_dir = os.path.join(share, 'worlds')
+    candidates = [world_arg] if os.path.isabs(world_arg) else [os.path.join(worlds_dir, world_arg)]
+    if not world_arg.endswith('.sdf') and not os.path.isabs(world_arg):
+        candidates.append(os.path.join(worlds_dir, world_arg + '.sdf'))
+    for c in candidates:
+        if os.path.isfile(c):
+            return c
+    others = sorted(f[:-4] for f in os.listdir(worlds_dir) if f.endswith('.sdf') and f not in WORLDS.values())
+    raise RuntimeError('world %r not found. Use one of: %s, or one of the extra worlds: %s, or the full path to '
+                       'an .sdf file.' % (world_arg, ', '.join(list(WORLDS) + list(WORLD_ALIASES)), ', '.join(others)))
+
+
 def _truthy(v):
     return str(v).strip().lower() in ('1', 'true', 'yes', 'on')
 
@@ -72,7 +87,7 @@ def _launch(context):
         world_path = os.path.join(share, 'worlds', WORLDS[world_arg])
         zones = all_zones.get(world_arg, {})
     else:
-        world_path = world_arg if os.path.isabs(world_arg) else os.path.join(share, 'worlds', world_arg)
+        world_path = _world_file(share, world_arg)
         zones = {}
     zones = dict(zones)
     zones['custom'] = {k: float(context.launch_configurations[k]) for k in ('x', 'y', 'z', 'yaw')}
@@ -162,7 +177,7 @@ def _launch(context):
 def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument('world', default_value='proving_ground',
-                              description='proving_ground (alias rover_land) | sidewalk | path to an .sdf'),
+                              description='proving_ground (alias rover_land) | sidewalk | depot | maze | warehouse | pro_climb | pro_tracks | path to an .sdf'),
         DeclareLaunchArgument('robot', default_value='pro',
                               description=' | '.join(rr_robots.ROBOTS) + ' | none'),
         DeclareLaunchArgument('name', default_value='',
