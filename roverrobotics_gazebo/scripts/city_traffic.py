@@ -175,8 +175,6 @@ class Traffic:
                 return
             if r[0] == 'models':
                 ids = {i: n for i, n in r[1].items() if n not in self.veh}
-                if sorted(ids.values()) != sorted(self.ids.values()):
-                    self.ros.get_logger().info('vehicles yield to: %s' % (', '.join(sorted(ids.values())) or 'nothing'))
                 with self.lock:
                     self.ids = ids
                     for name in list(self.poses):
@@ -292,6 +290,16 @@ class Traffic:
             self._send(n, vcmd, bvy, -2.0 * z, -3.0 * wrap(yaw - yaw_ref))
 
     # ------------------------------------------------------------------ main loop
+    def _log_obstacles(self):
+        """Log the models the cars stop for when that set changes. Only models that report a pose in
+        dynamic_pose count (robots, the drone): scene/info does not mark every fixed model as static, but
+        fixed scenery never moves, so it never appears there."""
+        with self.lock:
+            moving = sorted(n for n in self.poses if n not in self.veh)
+        if moving != getattr(self, '_logged_obstacles', None):
+            self._logged_obstacles = moving
+            self.ros.get_logger().info('vehicles yield to: %s' % (', '.join(moving) or 'nothing'))
+
     def run(self):
         log = self.ros.get_logger()
         log.info('city_traffic: world %s, %d vehicles, crossings %s' % (self.world, len(self.veh), ', '.join(self.sig.cross)))
@@ -309,6 +317,7 @@ class Traffic:
                 time.sleep(0.2)
                 continue
             self._results()
+            self._log_obstacles()
             dt = 0.0 if t_prev is None else max(0.0, t - t_prev)
             t_prev = t
             self._signals(t, wall)

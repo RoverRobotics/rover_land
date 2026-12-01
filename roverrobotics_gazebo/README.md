@@ -345,9 +345,10 @@ python3 logo.py --import <horizontal mark and word>.png <vertical mark and word>
 ```
 
 `gen_worlds.py` also writes `warehouse.sdf` (the older warehouse world, now built from primitives) and
-`pro_climb.sdf`. Both scripts take `--out DIR` to write into another directory. Requirements:
-`worlds/generator/requirements.txt` (numpy, OpenCV with aruco, Pillow and the DejaVu Sans Bold font; with
-other versions the PNG bytes may differ, which `check.py` reports).
+`pro_climb.sdf`. Both scripts take `--out DIR` to write into another directory. Requirements
+(numpy, OpenCV with aruco, Pillow and the DejaVu Sans Bold font): on Ubuntu 24.04
+`sudo apt install python3-numpy python3-opencv python3-pil fonts-dejavu-core`; elsewhere a virtual environment with
+`worlds/generator/requirements.txt`. With other versions the PNG bytes may differ, which `check.py` reports.
 
 To open a world with plain `gz sim` (no ROS bridges), put both the models and the worlds on the resource path:
 

@@ -59,6 +59,11 @@ def _launch(context):
                            'and run this launch in the same kind of terminal (same ROS_DOMAIN_ID and GZ_PARTITION).'
                            % os.environ.get('GZ_PARTITION', ''))
 
+    models = rr_gz_common.models_in_world()
+    if models and name in models:
+        raise RuntimeError('World %r already has a model named %r. Every robot needs its own name, for example '
+                           'name:=%s2.' % (world, name, name.rstrip('0123456789') or name))
+
     share = get_package_share_directory('roverrobotics_gazebo')
     with open(os.path.join(share, 'worlds', 'zones.yaml')) as fh:
         zones = dict(yaml.safe_load(fh).get(ZONE_KEYS.get(world, ''), {}) or {})

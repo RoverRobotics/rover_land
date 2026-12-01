@@ -56,6 +56,16 @@ def other_sim_running(timeout=4.0):
     return None
 
 
+def models_in_world(timeout=8.0):
+    """Names of the top-level models in the world running in this GZ_PARTITION, or None if gz cannot tell."""
+    try:
+        r = subprocess.run(['gz', 'model', '--list'], capture_output=True, text=True, timeout=timeout)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    names = [line.strip()[2:].strip() for line in r.stdout.splitlines() if line.strip().startswith('- ')]
+    return set(names) if r.returncode == 0 and names else None
+
+
 def refuse_if_running():
     world = other_sim_running()
     if world:
